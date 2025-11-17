@@ -32,7 +32,7 @@ fun LibraryDetailScreen(name: String, onPlayWithQueue: (com.melodystream.data.So
 
         LazyColumn {
             items(items = songs) { song ->
-                val index = songs.indexOfFirst { it.id == song.id }
+                val index = songs.indexOf(song)
                 SongItem(song = song, onPlay = { onPlayWithQueue(song, songs, index) })
                 Spacer(modifier = Modifier.height(8.dp))
             }

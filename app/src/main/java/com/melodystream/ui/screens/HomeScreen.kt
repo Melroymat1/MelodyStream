@@ -11,6 +11,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.melodystream.data.Song
 import com.melodystream.ui.utils.placeholder
+import coil.compose.AsyncImage
+import androidx.compose.ui.draw.clip
 import com.melodystream.viewmodel.MainViewModel
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LibraryMusic
@@ -19,6 +21,11 @@ import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
 
 @Composable
 fun HomeScreen(onPlayWithQueue: (com.melodystream.data.Song, List<com.melodystream.data.Song>, Int) -> Unit, viewModel: MainViewModel = viewModel()) {
@@ -35,7 +42,7 @@ fun HomeScreen(onPlayWithQueue: (com.melodystream.data.Song, List<com.melodystre
             Icon(
                 imageVector = Icons.Default.LibraryMusic,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground
+                tint = MaterialTheme.colorScheme.primary
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
@@ -58,7 +65,7 @@ fun HomeScreen(onPlayWithQueue: (com.melodystream.data.Song, List<com.melodystre
             val allSongs = remember(onlineSongs, localSongs) { onlineSongs + localSongs }
             LazyColumn {
                 items(items = allSongs) { song ->
-                    val index = allSongs.indexOfFirst { it.id == song.id }
+                    val index = allSongs.indexOf(song)
                     SongItem(song = song, onPlay = { onPlayWithQueue(song, allSongs, index) })
                     Spacer(modifier = Modifier.height(8.dp))
                 }
@@ -73,7 +80,8 @@ fun SongItem(song: Song, onPlay: (Song) -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
-        )
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
     ) {
         val viewModel: MainViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
         var showMenu by remember { mutableStateOf(false) }
@@ -87,12 +95,30 @@ fun SongItem(song: Song, onPlay: (Song) -> Unit) {
                 .padding(16.dp)
                 .clickable { onPlay(song) }
         ) {
-            // Album art placeholder
-            Box(
-                modifier = Modifier
-                    .size(50.dp)
-                    .placeholder()
-            )
+            if (song.imageUrl.isNotEmpty()) {
+                AsyncImage(
+                    model = song.imageUrl,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium)
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.LibraryMusic,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
             
             Spacer(modifier = Modifier.width(16.dp))
             
@@ -102,7 +128,11 @@ fun SongItem(song: Song, onPlay: (Song) -> Unit) {
                 Text(
                     text = song.title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
                 )
                 Text(
                     text = "${song.artist} • ${song.album}",
@@ -112,7 +142,7 @@ fun SongItem(song: Song, onPlay: (Song) -> Unit) {
             }
 
             IconButton(onClick = { showMenu = true }) {
-                Icon(imageVector = Icons.Default.PlaylistAdd, contentDescription = null)
+                Icon(imageVector = Icons.Default.PlaylistAdd, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
             }
 
             DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {

@@ -22,6 +22,10 @@ import android.content.ServiceConnection
 import android.os.Build
 import android.os.IBinder
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import com.melodystream.data.Song
 import com.melodystream.service.MusicPlayerService
 import androidx.compose.material.icons.Icons
@@ -29,6 +33,11 @@ import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.LibraryMusic
+import coil.compose.AsyncImage
+import androidx.media3.common.Player
 import kotlinx.coroutines.delay
 
 @Composable
@@ -96,22 +105,39 @@ fun MelodyStreamApp() {
     Scaffold(
         bottomBar = {
             Column {
-                MiniPlayer(musicService)
+                MiniPlayer(musicService, navController)
                 BottomNavigationBar(navController)
             }
         }
     ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = "home",
-            modifier = Modifier.padding(innerPadding)
+        Box(
+            modifier = Modifier
+                .padding(innerPadding)
+                .fillMaxSize()
+                .background(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
+                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.6f)
+                        ),
+                        center = Offset.Zero,
+                        radius = 1200f
+                    )
+                )
         ) {
-            composable("home") { HomeScreen(onPlayWithQueue = onPlayWithQueue) }
-            composable("search") { SearchScreen(onPlayWithQueue = onPlayWithQueue) }
-            composable("library") { LibraryScreen(navController) }
-            composable("library/{name}") { backStackEntry ->
-                val name = backStackEntry.arguments?.getString("name") ?: ""
-                LibraryDetailScreen(name = name, onPlayWithQueue = onPlayWithQueue)
+            NavHost(
+                navController = navController,
+                startDestination = "home",
+                modifier = Modifier.fillMaxSize()
+            ) {
+                composable("home") { HomeScreen(onPlayWithQueue = onPlayWithQueue) }
+                composable("search") { SearchScreen(onPlayWithQueue = onPlayWithQueue) }
+                composable("library") { LibraryScreen(navController) }
+                composable("library/{name}") { backStackEntry ->
+                    val name = backStackEntry.arguments?.getString("name") ?: ""
+                    LibraryDetailScreen(name = name, onPlayWithQueue = onPlayWithQueue)
+                }
+                composable("player") { PlayerScreen(musicService) }
             }
         }
     }
@@ -151,10 +177,12 @@ fun BottomNavigationBar(navController: NavHostController) {
 }
 
 @Composable
-fun MiniPlayer(musicService: MusicPlayerService?) {
+fun MiniPlayer(musicService: MusicPlayerService?, navController: NavHostController) {
     var title by remember { mutableStateOf("No song playing") }
     var artist by remember { mutableStateOf("") }
     var isPlaying by remember { mutableStateOf(false) }
+    var imageUrl by remember { mutableStateOf<String?>(null) }
+    var repeatMode by remember { mutableStateOf(Player.REPEAT_MODE_OFF) }
 
     // Access the service instance from CompositionLocal via a simple poll
     LaunchedEffect(musicService) {
@@ -164,17 +192,22 @@ fun MiniPlayer(musicService: MusicPlayerService?) {
                 title = current.title
                 artist = current.artist
                 isPlaying = musicService?.isPlaying() == true
+                imageUrl = current.imageUrl.takeIf { it.isNotEmpty() }
             } else {
                 title = "No song playing"
                 artist = ""
                 isPlaying = false
+                imageUrl = null
             }
+            repeatMode = musicService?.getRepeatMode() ?: Player.REPEAT_MODE_OFF
             delay(500)
         }
     }
 
     Card(
-        modifier = Modifier.padding(8.dp),
+        modifier = Modifier
+            .padding(8.dp)
+            .clickable { navController.navigate("player") },
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         )
@@ -182,12 +215,19 @@ fun MiniPlayer(musicService: MusicPlayerService?) {
         Row(
             modifier = Modifier.padding(8.dp)
         ) {
-            // Album art placeholder
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .placeholder()
-            )
+            if (!imageUrl.isNullOrEmpty()) {
+                AsyncImage(
+                    model = imageUrl,
+                    contentDescription = null,
+                    modifier = Modifier.size(40.dp)
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.LibraryMusic,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
             
             Spacer(modifier = Modifier.width(8.dp))
             
@@ -203,19 +243,29 @@ fun MiniPlayer(musicService: MusicPlayerService?) {
                     )
                 }
             }
+            IconButton(onClick = { musicService?.toggleRepeatMode() }) {
+                val icon = when (repeatMode) {
+                    Player.REPEAT_MODE_ONE -> Icons.Default.RepeatOne
+                    Player.REPEAT_MODE_ALL -> Icons.Default.Repeat
+                    else -> Icons.Default.Repeat
+                }
+                val tint = if (repeatMode == Player.REPEAT_MODE_OFF) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.tertiary
+                Icon(imageVector = icon, contentDescription = null, tint = tint)
+            }
             IconButton(onClick = { musicService?.playPrevious() }) {
-                Icon(imageVector = Icons.Default.SkipPrevious, contentDescription = null)
+                Icon(imageVector = Icons.Default.SkipPrevious, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
             }
             IconButton(onClick = {
                 if (isPlaying) musicService?.pause() else musicService?.resume()
             }) {
                 Icon(
                     imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                    contentDescription = null
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
                 )
             }
             IconButton(onClick = { musicService?.playNext() }) {
-                Icon(imageVector = Icons.Default.SkipNext, contentDescription = null)
+                Icon(imageVector = Icons.Default.SkipNext, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
             }
         }
     }

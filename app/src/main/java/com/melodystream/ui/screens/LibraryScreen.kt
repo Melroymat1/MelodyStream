@@ -39,7 +39,7 @@ fun LibraryScreen(navController: NavHostController, viewModel: MainViewModel = v
             )
             Spacer(modifier = Modifier.width(8.dp))
             IconButton(onClick = { showCreateDialog = true }) {
-                Icon(imageVector = Icons.Default.LibraryAdd, contentDescription = null)
+                Icon(imageVector = Icons.Default.LibraryAdd, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             }
         }
         

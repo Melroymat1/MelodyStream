@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.melodystream.R
 import com.melodystream.data.Song
@@ -34,6 +35,21 @@ class MusicPlayerService : Service() {
         super.onCreate()
         exoPlayer = ExoPlayer.Builder(this).build()
         mediaSession = MediaSession(this, "MusicPlayerService")
+        exoPlayer.repeatMode = Player.REPEAT_MODE_ALL
+        exoPlayer.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                val idx = exoPlayer.currentMediaItemIndex
+                if (idx in queue.indices) {
+                    currentIndex = idx
+                    currentSong = queue[idx]
+                    currentSong?.let {
+                        updateMediaSessionMetadata(it)
+                        startForegroundNotification(it)
+                    }
+                    updatePlaybackState()
+                }
+            }
+        })
         
         // Set up media session callbacks
         mediaSession.setCallback(object : MediaSession.Callback() {
@@ -162,14 +178,20 @@ class MusicPlayerService : Service() {
     }
     
     fun playNext() {
-        if (currentIndex >= 0 && currentIndex + 1 < queue.size) {
+        if (exoPlayer.mediaItemCount > 0) {
+            exoPlayer.seekToNext()
+            exoPlayer.play()
+        } else if (currentIndex >= 0 && currentIndex + 1 < queue.size) {
             currentIndex += 1
             playSong(queue[currentIndex])
         }
     }
     
     fun playPrevious() {
-        if (currentIndex > 0 && currentIndex < queue.size) {
+        if (exoPlayer.mediaItemCount > 0) {
+            exoPlayer.seekToPrevious()
+            exoPlayer.play()
+        } else if (currentIndex > 0 && currentIndex < queue.size) {
             currentIndex -= 1
             playSong(queue[currentIndex])
         }
@@ -193,8 +215,36 @@ class MusicPlayerService : Service() {
         queue.clear()
         queue.addAll(songs)
         currentIndex = startIndex.coerceIn(0, songs.lastIndex)
-        playSong(queue[currentIndex])
+        val items = songs.map { s ->
+            MediaItem.Builder().setUri(s.url).setMediaId(s.id).build()
+        }
+        exoPlayer.setMediaItems(items, currentIndex, 0)
+        exoPlayer.prepare()
+        exoPlayer.play()
+        currentSong = queue[currentIndex]
+        updateMediaSessionMetadata(currentSong!!)
+        updatePlaybackState()
+        startForegroundNotification(currentSong!!)
     }
 
     fun getCurrentSong(): Song? = currentSong
+
+    fun toggleRepeatMode() {
+        val mode = exoPlayer.repeatMode
+        val newMode = when (mode) {
+            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+            Player.REPEAT_MODE_ONE -> Player.REPEAT_MODE_OFF
+            else -> Player.REPEAT_MODE_OFF
+        }
+        exoPlayer.repeatMode = newMode
+        updatePlaybackState()
+    }
+
+    fun getRepeatMode(): Int = exoPlayer.repeatMode
+
+    fun setRepeatMode(mode: Int) {
+        exoPlayer.repeatMode = mode
+        updatePlaybackState()
+    }
 }

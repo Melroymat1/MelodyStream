@@ -58,7 +58,7 @@ fun SearchScreen(onPlayWithQueue: (com.melodystream.data.Song, List<com.melodyst
             if (searchQuery.isNotEmpty()) {
                 LazyColumn {
                     items(items = searchResults) { song ->
-                        val index = searchResults.indexOfFirst { it.id == song.id }
+                        val index = searchResults.indexOf(song)
                         SongItem(song = song, onPlay = { onPlayWithQueue(song, searchResults, index) })
                         Spacer(modifier = Modifier.height(8.dp))
                     }
