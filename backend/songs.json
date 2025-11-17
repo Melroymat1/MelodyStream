@@ -1,0 +1,47 @@
+[
+  {
+    "id": "1",
+    "title": "Blinding Lights",
+    "artist": "The Weeknd",
+    "album": "After Hours",
+    "duration": 200000,
+    "url": "https://example.com/songs/blinding-lights.mp3",
+    "imageUrl": "https://example.com/images/blinding-lights.jpg"
+  },
+  {
+    "id": "2",
+    "title": "Save Your Tears",
+    "artist": "The Weeknd",
+    "album": "After Hours",
+    "duration": 215000,
+    "url": "https://example.com/songs/save-your-tears.mp3",
+    "imageUrl": "https://example.com/images/save-your-tears.jpg"
+  },
+  {
+    "id": "3",
+    "title": "Levitating",
+    "artist": "Dua Lipa",
+    "album": "Future Nostalgia",
+    "duration": 203000,
+    "url": "https://example.com/songs/levitating.mp3",
+    "imageUrl": "https://example.com/images/levitating.jpg"
+  },
+  {
+    "id": "4",
+    "title": "Don't Start Now",
+    "artist": "Dua Lipa",
+    "album": "Future Nostalgia",
+    "duration": 183000,
+    "url": "https://example.com/songs/dont-start-now.mp3",
+    "imageUrl": "https://example.com/images/dont-start-now.jpg"
+  },
+  {
+    "id": "5",
+    "title": "Watermelon Sugar",
+    "artist": "Harry Styles",
+    "album": "Fine Line",
+    "duration": 174000,
+    "url": "https://example.com/songs/watermelon-sugar.mp3",
+    "imageUrl": "https://example.com/images/watermelon-sugar.jpg"
+  }
+]
